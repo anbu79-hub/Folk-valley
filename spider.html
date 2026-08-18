@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>FOLK VALLEY: THE HOLLOW</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    -webkit-user-select:none;
+    user-select:none;
+    -webkit-touch-callout:none;
+}
+
+html,body{
+    margin:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#020202;
+    font-family:"Courier New",monospace;
+    touch-action:none;
+}
+
+#canvas-container{
+    position:fixed;
+    inset:0;
+}
+
+canvas{
+    display:block;
+}
+
+#crosshair{
+    position:fixed;
+    left:50%;
+    top:50%;
+    width:9px;
+    height:9px;
+    border:1px solid rgba(255,255,255,.7);
+    border-radius:50%;
+    transform:translate(-50%,-50%);
+    z-index:20;
+    pointer-events:none;
+    box-shadow:0 0 7px rgba(255,255,255,.4);
+}
+
+#vignette{
+    position:fixed;
+    inset:0;
+    z-index:8;
+    pointer-events:none;
+    background:
+        radial-gradient(
+            ellipse at center,
+            transparent 35%,
+            rgba(0,0,0,.25) 60%,
+            rgba(0,0,0,.78) 100%
+        );
+}
+
+#noise{
+    position:fixed;
+    inset:0;
+    z-index:9;
+    pointer-events:none;
+    opacity:.055;
+    background-image:
+        repeating-linear-gradient(
+            0deg,
+            rgba(255,255,255,.08) 0px,
+            rgba(255,255,255,.08) 1px,
+            transparent 1px,
+            transparent 4px
+        );
+    mix-blend-mode:screen;
+}
+
+#damage-flash{
+    position:fixed;
+    inset:0;
+    background:rgba(160,0,0,.55);
+    opacity:0;
+    z-index:30;
+    pointer-events:none;
+    transition:opacity .12s;
+}
+
+#hud{
+    position:fixed;
+    left:15px;
+    top:14px;
+    z-index:25;
+    color:#ddd;
+    font-size:13px;
+    line-height:1.45;
+    text-shadow:0 2px 5px #000;
+    pointer-events:none;
+}
+
+#level-title{
+    color:#00ffcc;
+    font-weight:bold;
+    font-size:14px;
+}
+
+#danger{
+    margin-top:5px;
+    color:#777;
+    transition:.2s;
+}
+
+#ammo-hud{
+    position:fixed;
+    right:15px;
+    top:15px;
+    z-index:25;
+    color:#eee;
+    font-weight:bold;
+    font-size:15px;
+    text-shadow:0 2px 5px #000;
+}
+
+#sound-indicator{
+    position:fixed;
+    right:15px;
+    top:42px;
+    color:#888;
+    font-size:10px;
+    z-index:25;
+}
+
+.touch-zone{
+    position:fixed;
+    bottom:22px;
+    width:135px;
+    height:135px;
+    border-radius:50%;
+    z-index:40;
+    touch-action:none;
+}
+
+#move-zone{
+    left:18px;
+    border:2px solid rgba(255,255,255,.25);
+    background:rgba(255,255,255,.07);
+    box-shadow:inset 0 0 20px rgba(255,255,255,.04);
+}
+
+#joystick-stick{
+    position:absolute;
+    left:50%;
+    top:50%;
+    width:53px;
+    height:53px;
+    border-radius:50%;
+    transform:translate(-50%,-50%);
+    background:rgba(255,255,255,.38);
+    border:1px solid rgba(255,255,255,.5);
+    box-shadow:0 0 15px rgba(255,255,255,.15);
+    pointer-events:none;
+}
+
+#look-zone{
+    position:fixed;
+    top:0;
+    right:0;
+    width:58vw;
+    height:100vh;
+    z-index:30;
+    touch-action:none;
+}
+
+.control-btn{
+    position:fixed;
+    border-radius:50%;
+    z-index:45;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:bold;
+    color:#fff;
+    touch-action:manipulation;
+    text-align:center;
+}
+
+#fire-btn{
+    right:20px;
+    bottom:24px;
+    width:88px;
+    height:88px;
+    background:rgba(100,0,0,.65);
+    border:2px solid rgba(255,60,60,.9);
+    box-shadow:
+        0 0 20px rgba(255,0,0,.3),
+        inset 0 0 20px rgba(255,0,0,.15);
+}
+
+#torch-btn{
+    right:37px;
+    bottom:130px;
+    width:62px;
+    height:62px;
+    background:rgba(255,255,255,.12);
+    border:2px solid rgba(255,255,255,.55);
+    font-size:11px;
+}
+
+#fire-btn:active,
+#torch-btn:active{
+    transform:scale(.91);
+}
+
+#screen-overlay{
+    position:fixed;
+    inset:0;
+    z-index:100;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    padding:25px;
+    text-align:center;
+    color:#fff;
+    background:
+        radial-gradient(circle at center,
+            rgba(35,0,0,.28),
+            rgba(0,0,0,.97) 70%);
+}
+
+#screen-overlay.hidden{
+    display:none;
+}
+
+h1{
+    margin:0 0 5px;
+    font-size:34px;
+    letter-spacing:5px;
+    color:#b00000;
+    text-shadow:
+        0 0 8px #ff0000,
+        0 0 30px rgba(255,0,0,.35);
+}
+
+h2{
+    margin:8px 0 18px;
+    color:#00e0bb;
+    font-size:17px;
+}
+
+#description{
+    max-width:520px;
+    color:#aaa;
+    font-size:13px;
+    line-height:1.55;
+}
+
+#warning{
+    margin-top:14px;
+    max-width:470px;
+    color:#666;
+    font-size:10px;
+    border-top:1px solid #252525;
+    padding-top:12px;
+}
+
+#start-btn{
+    margin-top:22px;
+    padding:15px 32px;
+    min-width:190px;
+    background:rgba(70,0,0,.35);
+    border:2px solid #8b0000;
+    color:white;
+    font-family:inherit;
+    font-weight:bold;
+    font-size:15px;
+    cursor:pointer;
+    box-shadow:
+        0 0 20px rgba(255,0,0,.15);
+}
+
+#start-btn:active{
+    transform:scale(.96);
+}
+
+#loading{
+    position:fixed;
+    bottom:20px;
+    color:#555;
+    font-size:10px;
+}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+
+<body>
+
+<div id="canvas-container"></div>
+
+<div id="vignette"></div>
+<div id="noise"></div>
+<div id="damage-flash"></div>
+
+<div id="crosshair"></div>
+
+<div id="hud">
+    <div id="level-title">LEVEL 1: CLAUSTROPHOBIA</div>
+    <div>Artifacts: <span id="relic-count">0</span> / 3</div>
+    <div id="torch-status" style="color:#ffff66">Torch: ON</div>
+    <div id="danger">DISTANCE: SAFE</div>
+</div>
+
+<div id="ammo-hud">
+    AMMO: ∞
+</div>
+
+<div id="sound-indicator">
+    ♪ AUDIO READY
+</div>
+
+<div id="move-zone" class="touch-zone">
+    <div id="joystick-stick"></div>
+</div>
+
+<div id="look-zone"></div>
+
+<div id="torch-btn" class="control-btn">
+    TORCH
+</div>
+
+<div id="fire-btn" class="control-btn">
+    FIRE
+</div>
+
+<div id="screen-overlay">
+
+    <h1 id="title">FOLK VALLEY</h1>
+
+    <h2 id="level-subtitle">
+        THE HOLLOW
+    </h2>
+
+    <div id="description">
+        Something is moving inside the valley.
+
+        <br><br>
+
+        Find the three artifacts.
+        Reach the exit.
+        Do not let the thing find you first.
+
+        <br><br>
+
+        <b>LEFT:</b> Move<br>
+        <b>RIGHT:</b> Look around<br>
+        <b>TORCH:</b> Toggle flashlight<br>
+        <b>FIRE:</b> Defend yourself
+    </div>
+
+    <div id="warning">
+        DARKNESS • FLASHING LIGHT • ATMOSPHERIC HORROR
+    </div>
+
+    <button id="start-btn">
+        ENTER THE VALLEY
+    </button>
+
+    <div id="loading">
+        Audio will begin after entering the game.
+    </div>
+
+</div>
+
+
+<script>
+
+/* ============================================================
+   FOLK VALLEY
+   ============================================================ */
+
+const MAZE_SIZE = 15;
+const CELL_SIZE = 5;
+const WALL_HEIGHT = 4.5;
+
+let currentLevel = 1;
+let artifactsCollected = 0;
+let gameActive = false;
+
+let torchOn = true;
+
+let moveX = 0;
+let moveY = 0;
+
+let yaw = 0;
+let pitch = 0;
+
+let joyTouchId = null;
+let lookTouchId = null;
+
+let audioStarted = false;
+let musicTimer = null;
+
+
+/* ============================================================
+   SCENE
+   ============================================================ */
+
+const container = document.getElementById("canvas-container");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x020202);
+
+scene.fog = new THREE.FogExp2(0x050505, 0.075);
+
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, .1, 1000);
+camera.position.set(CELL_SIZE, 1.55, CELL_SIZE);
+
+const renderer = new THREE.WebGLRenderer({
+    antialias:true,
+    powerPreference:"high-performance"
+});
+
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+renderer.outputEncoding = THREE.sRGBEncoding;
+
+container.appendChild(renderer.domElement);
+
+
+/* ============================================================
+   LIGHTING
+   ============================================================ */
+
+const ambientLight = new THREE.AmbientLight(0x111111, .7);
+scene.add(ambientLight);
+
+const flashlight = new THREE.SpotLight(0xfff1d0, 3.2, 25, Math.PI / 7, .55, 1.4);
+scene.add(flashlight);
+scene.add(flashlight.target);
+
+const enemyLight = new THREE.PointLight(0x220033, 2.0, 13);
+scene.add(enemyLight);
+
+
+/* ============================================================
+   PROCEDURAL WALL TEXTURES
+   ============================================================ */
+
+function createWallTexture(level){
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext("2d");
+
+    if(level === 1){
+        ctx.fillStyle="#9c913d";
+        ctx.fillRect(0,0,512,512);
+        for(let y=0;y<512;y+=38){
+            ctx.fillStyle = y%76===0 ? "#a79a43" : "#94883a";
+            ctx.fillRect(0,y,512,38);
+        }
+        ctx.fillStyle="#655d2b";
+        for(let x=0;x<512;x+=64){
+            ctx.fillRect(x,0,4,512);
+        }
+        ctx.fillStyle="#514523";
+        ctx.fillRect(0,410,512,102);
+        for(let i=0;i<80;i++){
+            const x=Math.random()*512;
+            const y=Math.random()*410;
+            const r=2+Math.random()*18;
+            ctx.fillStyle = `rgba(45,35,10,${.04+Math.random()*.12})`;
+            ctx.beginPath();
+            ctx.arc(x,y,r,0,Math.PI*2);
+            ctx.fill();
+        }
+        ctx.strokeStyle = "rgba(45,35,15,.18)";
+        for(let i=0;i<35;i++){
+            ctx.beginPath();
+            ctx.moveTo(Math.random()*512, Math.random()*410);
+            ctx.lineTo(Math.random()*512, Math.random()*410);
+            ctx.stroke();
+        }
+    }
+
+    if(level === 2){
+        ctx.fillStyle="#050609";
+        ctx.fillRect(0,0,512,512);
+        for(let y=0;y<512;y+=80){
+            ctx.fillStyle = y%160===0 ? "#0b0d12" : "#07090d";
+            ctx.fillRect(0,y,512,76);
+        }
+        for(let x=0;x<512;x+=64){
+            ctx.fillStyle="#161922";
+            ctx.fillRect(x,0,3,512);
+        }
+        for(let i=0;i<90;i++){
+            ctx.fillStyle = `rgba(120,130,150,${Math.random()*.08})`;
+            ctx.fillRect(Math.random()*512, Math.random()*512, 2+Math.random()*20, 2+Math.random()*5);
+        }
+    }
+
+    if(level === 3){
+        const g = ctx.createLinearGradient(0,0,0,512);
+        g.addColorStop(0, "#062a34");
+        g.addColorStop(1, "#001217");
+        ctx.fillStyle=g;
+        ctx.fillRect(0,0,512,512);
+        ctx.strokeStyle = "rgba(40,180,190,.18)";
+        ctx.lineWidth=3;
+        for(let x=0;x<512;x+=64){
+            ctx.beginPath();
+            ctx.moveTo(x,0);
+            ctx.lineTo(x,512);
+            ctx.stroke();
+        }
+        for(let y=0;y<512;y+=64){
+            ctx.beginPath();
+            ctx.moveTo(0,y);
+            ctx.lineTo(512,y);
+            ctx.stroke();
+        }
+        for(let i=0;i<70;i++){
+            ctx.strokeStyle = `rgba(0,120,110,${Math.random()*.25})`;
+            ctx.beginPath();
+            const x=Math.random()*512;
+            ctx.moveTo(x,512);
+            ctx.quadraticCurveTo(x+20, 350, x-10, Math.random()*300);
+            ctx.stroke();
+        }
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1.2, 1.2);
+    return tex;
+}
+
+
+/* ============================================================
+   MATERIALS
+   ============================================================ */
+
+const levelMaterials = {
+    1: new THREE.MeshStandardMaterial({
+        map:createWallTexture(1), roughness:.92, metalness:0
+    }),
+    2: new THREE.MeshStandardMaterial({
+        map:createWallTexture(2), roughness:.98, metalness:.05
+    }),
+    3: new THREE.MeshStandardMaterial({
+        map:createWallTexture(3), roughness:.45, metalness:.15
+    })
+};
+
+
+/* ============================================================
+   FLOOR & CEILING
+   ============================================================ */
+
+const floorGeometry = new THREE.PlaneGeometry(MAZE_SIZE*CELL_SIZE, MAZE_SIZE*CELL_SIZE);
+const floor = new THREE.Mesh(floorGeometry, new THREE.MeshStandardMaterial({ color:0x111111, roughness:.95 }));
+floor.rotation.x=-Math.PI/2;
+floor.position.set((MAZE_SIZE*CELL_SIZE)/2-CELL_SIZE/2, 0, (MAZE_SIZE*CELL_SIZE)/2-CELL_SIZE/2);
+scene.add(floor);
+
+const ceiling = new THREE.Mesh(floorGeometry, new THREE.MeshStandardMaterial({ color:0x030303, roughness:1 }));
+ceiling.rotation.x=Math.PI/2;
+ceiling.position.set((MAZE_SIZE*CELL_SIZE)/2-CELL_SIZE/2, WALL_HEIGHT, (MAZE_SIZE*CELL_SIZE)/2-CELL_SIZE/2);
+scene.add(ceiling);
+
+
+/* ============================================================
+   MAZE
+   ============================================================ */
+
+let maze=[];
+function generateMaze(){
+    maze = Array.from({length:MAZE_SIZE}, ()=>Array(MAZE_SIZE).fill(1));
+    function carve(x,y){
+        maze[x][y]=0;
+        const dirs=[[0,2], [2,0], [0,-2], [-2,0]];
+        dirs.sort(()=>Math.random()-.5);
+        for(const [dx,dy] of dirs){
+            const nx=x+dx;
+            const ny=y+dy;
+            if(nx>0 && nx<MAZE_SIZE-1 && ny>0 && ny<MAZE_SIZE-1 && maze[nx][ny]===1){
+                maze[x+dx/2][y+dy/2]=0;
+                carve(nx,ny);
+            }
+        }
+    }
+    carve(1,1);
+    for(let i=0;i<18;i++){
+        const x= 1+Math.floor(Math.random()*(MAZE_SIZE-2));
+        const y= 1+Math.floor(Math.random()*(MAZE_SIZE-2));
+        maze[x][y]=0;
+    }
+}
+
+const wallGeometry = new THREE.BoxGeometry(CELL_SIZE, WALL_HEIGHT, CELL_SIZE);
+let walls=[];
+function buildWalls(){
+    walls.forEach(w=>scene.remove(w));
+    walls=[];
+    generateMaze();
+    for(let r=0;r<MAZE_SIZE;r++){
+        for(let c=0;c<MAZE_SIZE;c++){
+            if(maze[r][c]===1){
+                const wall = new THREE.Mesh(wallGeometry, levelMaterials[currentLevel]);
+                wall.position.set(r*CELL_SIZE, WALL_HEIGHT/2, c*CELL_SIZE);
+                scene.add(wall);
+                walls.push(wall);
+                if(Math.random()<.055 && currentLevel!==2){
+                    const light = new THREE.PointLight(currentLevel===3 ? 0x00c8ff : 0xffb000, .45, 7);
+                    light.position.set(r*CELL_SIZE, WALL_HEIGHT-.5, c*CELL_SIZE);
+                    scene.add(light);
+                }
+            }
+        }
+    }
+}
+
+
+/* ============================================================
+   ARTIFACTS
+   ============================================================ */
+
+let artifacts=[];
+const artifactGeometry = new THREE.OctahedronGeometry(.45);
+const artifactMaterial = new THREE.MeshStandardMaterial({
+    color:0x00ffff, emissive:0x008888, emissiveIntensity:1.8, metalness:.4, roughness:.2, wireframe:true
+});
+
+function placeArtifacts(){
+    artifacts.forEach(a=>scene.remove(a));
+    artifacts=[];
+    let placed=0;
+    while(placed<3){
+        const x=Math.floor(Math.random()*MAZE_SIZE);
+        const y=Math.floor(Math.random()*MAZE_SIZE);
+        if(maze[x][y]===0 && !(x===1&&y===1)){
+            const art = new THREE.Mesh(artifactGeometry, artifactMaterial);
+            art.position.set(x*CELL_SIZE, 1, y*CELL_SIZE);
+            scene.add(art);
+            artifacts.push(art);
+            placed++;
+        }
+    }
+}
+
+
+/* ============================================================
+   EXIT DOOR
+   ============================================================ */
+
+let exitDoor;
+let exitLight;
+function createExit(){
+    if(exitDoor) scene.remove(exitDoor);
+    exitDoor = new THREE.Mesh(
+        new THREE.BoxGeometry(2.8, 4, .35),
+        new THREE.MeshStandardMaterial({ color:0x151515, metalness:.7, roughness:.35 })
+    );
+    exitDoor.position.set((MAZE_SIZE-2)*CELL_SIZE, 2, (MAZE_SIZE-2)*CELL_SIZE);
+    scene.add(exitDoor);
+
+    exitLight = new THREE.PointLight(0xff0000, 1.5, 10);
+    exitLight.position.set(exitDoor.position.x, 3.8, exitDoor.position.z-1);
+    scene.add(exitLight);
+}
+
+
+/* ============================================================
+   ENEMY IMAGE & AURA
+   ============================================================ */
+
+const ENEMY_IMAGE = "data:image/jpeg;base64,REPLACE_ENEMY_IMAGE_DATA";
+let enemy;
+let enemyMaterial;
+const enemyImage = new Image();
+enemyImage.onload=function(){
+    const texture = new THREE.Texture(enemyImage);
+    texture.needsUpdate=true;
+    enemyMaterial = new THREE.SpriteMaterial({ map:texture, transparent:true, opacity:.98, depthWrite:false });
+    enemy = new THREE.Sprite(enemyMaterial);
+    enemy.scale.set(4.8, 2.63, 1);
+    enemy.position.set(20, 1.4, 20);
+    scene.add(enemy);
+};
+enemyImage.src=ENEMY_IMAGE;
+
+const auraGeometry = new THREE.SphereGeometry(1.2, 16, 16);
+const auraMaterial = new THREE.MeshBasicMaterial({ color:0x110022, transparent:true, opacity:.12 });
+const enemyAura = new THREE.Mesh(auraGeometry, auraMaterial);
+scene.add(enemyAura);
+
+
+/* ============================================================
+   WEAPON DESIGN
+   ============================================================ */
+
+const gunGroup = new THREE.Group();
+
+const metalMat = new THREE.MeshStandardMaterial({
+    color: 0x1a1a1a,
+    metalness: 0.85,
+    roughness: 0.3
+});
+
+const frameMat = new THREE.MeshStandardMaterial({
+    color: 0x0d0d0d,
+    metalness: 0.2,
+    roughness: 0.7
+});
+
+const slide = new THREE.Mesh(
+    new THREE.BoxGeometry(0.12, 0.14, 0.75),
+    metalMat
+);
+slide.position.set(0, 0, 0);
+gunGroup.add(slide);
+
+const grip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.1, 0.28, 0.16),
+    frameMat
+);
+grip.position.set(0, -0.16, 0.18);
+grip.rotation.x = 0.2;
+gunGroup.add(grip);
+
+const barrel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.035, 0.035, 0.25, 12),
+    metalMat
+);
+barrel.rotation.x = Math.PI / 2;
+barrel.position.set(0, 0.01, -0.42);
+gunGroup.add(barrel);
+
+const sight = new THREE.Mesh(
+    new THREE.BoxGeometry(0.02, 0.03, 0.04),
+    metalMat
+);
+sight.position.set(0, 0.085, -0.34);
+gunGroup.add(sight);
+
+const muzzleFlash = new THREE.PointLight(0xffaa22, 0, 4);
+muzzleFlash.position.set(0, 0.01, -0.55);
+gunGroup.add(muzzleFlash);
+
+gunGroup.position.set(0.18, -0.22, -0.45);
+camera.add(gunGroup);
+scene.add(camera);
+
+
+/* ============================================================
+   COLLISION & ENEMY SPAWN
+   ============================================================ */
+
+function checkCollision(pos){
+    const radius=.48;
+    for(const wall of walls){
+        const box = new THREE.Box3().setFromObject(wall);
+        const closest = new THREE.Vector3().copy(pos).clamp(box.min, box.max);
+        if(pos.distanceTo(closest)<radius) return true;
+    }
+    return false;
+}
+
+function respawnEnemy(){
+    if(!enemy) return;
+    let attempts=0;
+    while(attempts<500){
+        attempts++;
+        const x=Math.floor(Math.random()*MAZE_SIZE);
+        const z=Math.floor(Math.random()*MAZE_SIZE);
+        const dx=camera.position.x-x*CELL_SIZE;
+        const dz=camera.position.z-z*CELL_SIZE;
+        const distance=Math.sqrt(dx*dx+dz*dz);
+        if(maze[x][z]===0 && distance>25){
+            enemy.position.set(x*CELL_SIZE, 1.4, z*CELL_SIZE);
+            enemyAura.position.copy(enemy.position);
+            return;
+        }
+    }
+}
+
+
+/* ============================================================
+   LEVEL ENVIRONMENT
+   ============================================================ */
+
+function setEnvironment(){
+    if(currentLevel===1){
+        scene.fog.color.setHex(0x070604);
+        scene.fog.density=.075;
+        scene.background.set(0x050403);
+    }else if(currentLevel===2){
+        scene.fog.color.setHex(0x000000);
+        scene.fog.density=.18;
+        scene.background.set(0x000000);
+    }else{
+        scene.fog.color.setHex(0x00141b);
+        scene.fog.density=.105;
+        scene.background.set(0x001015);
+    }
+}
+
+
+/* ============================================================
+   AUDIO ENGINE
+   ============================================================ */
+
+let audioCtx;
+let masterGain, musicGain, effectGain;
+
+function initAudio(){
+    if(audioStarted) return;
+    audioStarted=true;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain(); masterGain.gain.value=.42;
+    musicGain = audioCtx.createGain(); musicGain.gain.value=.16;
+    effectGain = audioCtx.createGain(); effectGain.gain.value=.7;
+    musicGain.connect(masterGain);
+    effectGain.connect(masterGain);
+    masterGain.connect(audioCtx.destination);
+    startBackgroundMusic();
+    document.getElementById("sound-indicator").innerText="♪ AUDIO: ON";
+}
+
+function startBackgroundMusic(){
+    if(musicTimer) clearInterval(musicTimer);
+    const notes=[55,58.27,61.74,65.41];
+    let index=0;
+    function playDrone(){
+        if(!audioCtx) return;
+        const osc=audioCtx.createOscillator();
+        const gain=audioCtx.createGain();
+        const filter=audioCtx.createBiquadFilter();
+        osc.type="sine"; osc.frequency.value=notes[index%notes.length];
+        filter.type="lowpass"; filter.frequency.value=650;
+        gain.gain.setValueAtTime(0, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(.075, audioCtx.currentTime+.8);
+        gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime+4.5);
+        osc.connect(filter); filter.connect(gain); gain.connect(musicGain);
+        osc.start(); osc.stop(audioCtx.currentTime+4.6);
+        index++;
+    }
+    playDrone();
+    musicTimer = setInterval(playDrone, 4300);
+
+    const rumble=audioCtx.createOscillator();
+    const rumbleGain=audioCtx.createGain();
+    rumble.type="sine"; rumble.frequency.value=31;
+    rumbleGain.gain.value=.035;
+    rumble.connect(rumbleGain); rumbleGain.connect(musicGain);
+    rumble.start();
+}
+
+function footstep(){
+    if(!audioCtx) return;
+    const osc=audioCtx.createOscillator();
+    const gain=audioCtx.createGain();
+    osc.type="triangle";
+    osc.frequency.setValueAtTime(80, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(35, audioCtx.currentTime+.12);
+    gain.gain.setValueAtTime(.001, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.11, audioCtx.currentTime+.01);
+    gain.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime+.15);
+    osc.connect(gain); gain.connect(effectGain);
+    osc.start(); osc.stop(audioCtx.currentTime+.16);
+}
+
+function shootingSound(){
+    if(!audioCtx) return;
+
+    const bufferSize = audioCtx.sampleRate * 0.4;
+    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+    }
+
+    const noiseSource = audioCtx.createBufferSource();
+    noiseSource.buffer = noiseBuffer;
+
+    const noiseFilter = audioCtx.createBiquadFilter();
+    noiseFilter.type = 'lowpass';
+    noiseFilter.frequency.value = 1200;
+
+    const noiseGain = audioCtx.createGain();
+    noiseGain.gain.setValueAtTime(1.5, audioCtx.currentTime);
+    noiseGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+
+    noiseSource.connect(noiseFilter);
+    noiseFilter.connect(noiseGain);
+    noiseGain.connect(effectGain);
+    noiseSource.start(audioCtx.currentTime);
+
+    const osc = audioCtx.createOscillator();
+    const oscGain = audioCtx.createGain();
+    
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+
+    oscGain.gain.setValueAtTime(1.5, audioCtx.currentTime);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+
+    osc.connect(oscGain);
+    oscGain.connect(effectGain);
+    
+    osc.start(audioCtx.currentTime);
+    osc.stop(audioCtx.currentTime + 0.2);
+}
+
+function artifactSound(){
+    if(!audioCtx) return;
+    const osc=audioCtx.createOscillator();
+    const gain=audioCtx.createGain();
+    osc.type="sine";
+    osc.frequency.setValueAtTime(250, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(900, audioCtx.currentTime+.45);
+    gain.gain.setValueAtTime(.001, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.25, audioCtx.currentTime+.06);
+    gain.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime+.55);
+    osc.connect(gain); gain.connect(effectGain);
+    osc.start(); osc.stop(audioCtx.currentTime+.6);
+}
+
+function doorSound(){
+    if(!audioCtx) return;
+    const osc=audioCtx.createOscillator();
+    const gain=audioCtx.createGain();
+    osc.type="sawtooth";
+    osc.frequency.setValueAtTime(55, audioCtx.currentTime);
+    osc.frequency.linearRampToValueAtTime(180, audioCtx.currentTime+1.3);
+    gain.gain.setValueAtTime(.001, audioCtx.currentTime);
+    gain.gain.linearRampToValueAtTime(.3, audioCtx.currentTime+.15);
+    gain.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime+1.5);
+    osc.connect(gain); gain.connect(effectGain);
+    osc.start(); osc.stop(audioCtx.currentTime+1.6);
+}
+
+let heartbeatTime=0;
+function heartbeat(){
+    if(!audioCtx) return;
+    const osc=audioCtx.createOscillator();
+    const gain=audioCtx.createGain();
+    osc.type="sine"; osc.frequency.value=55;
+    gain.gain.setValueAtTime(.001, audioCtx.currentTime);
+    gain.gain.linearRampToValueAtTime(.18, audioCtx.currentTime+.04);
+    gain.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime+.18);
+    osc.connect(gain); gain.connect(effectGain);
+    osc.start(); osc.stop(audioCtx.currentTime+.2);
+}
+
+
+/* ============================================================
+   SHOOTING
+   ============================================================ */
+
+function shoot(){
+    if(!gameActive) return;
+    
+    shootingSound();
+
+    muzzleFlash.intensity = 8;
+    gunGroup.position.z = -0.35; 
+    gunGroup.rotation.x = 0.15;  
+
+    setTimeout(() => {
+        muzzleFlash.intensity = 0;
+        gunGroup.position.z = -0.45;
+        gunGroup.rotation.x = 0;
+    }, 50);
+
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(new THREE.Vector2(0,0), camera);
+
+    if(enemy){
+        const hit = raycaster.intersectObject(enemy);
+        if(hit.length){
+            respawnEnemy();
+            document.getElementById("danger").innerText="THE ENTITY RETREATED";
+            setTimeout(()=>{
+                document.getElementById("danger").innerText="DISTANCE: UNKNOWN";
+            },1300);
+        }
+    }
+}
+
+
+/* ============================================================
+   TORCH
+   ============================================================ */
+
+function toggleTorch(){
+    if(!gameActive) return;
+    torchOn=!torchOn;
+    flashlight.intensity = torchOn ? 3.2 : 0;
+    document.getElementById("torch-status").innerText="Torch: "+(torchOn?"ON":"OFF");
+    document.getElementById("torch-status").style.color=torchOn ? "#ffff66" : "#777";
+    
+    if(audioCtx){
+        const osc=audioCtx.createOscillator();
+        const gain=audioCtx.createGain();
+        osc.frequency.value=torchOn?900:350;
+        gain.gain.value=.06;
+        osc.connect(gain); gain.connect(effectGain);
+        osc.start(); osc.stop(audioCtx.currentTime+.08);
+    }
+}
+
+
+/* ============================================================
+   GAME STATE
+   ============================================================ */
+
+function levelComplete(){
+    gameActive=false;
+    doorSound();
+    if(currentLevel<3){
+        currentLevel++;
+        showOverlay("LEVEL CLEARED", "NEXT: LEVEL "+currentLevel, "The valley changed while you were inside it.", "ENTER LEVEL "+currentLevel);
+    }else{
+        showOverlay("YOU ESCAPED", "FOLK VALLEY", "You survived all three zones.", "PLAY AGAIN");
+        currentLevel=1;
+    }
+}
+
+function gameOver(){
+    gameActive=false;
+    const flash=document.getElementById("damage-flash");
+    flash.style.opacity="1";
+    setTimeout(()=>{ flash.style.opacity="0"; },350);
+    showOverlay("THE VALLEY FOUND YOU", "LEVEL "+currentLevel, "Something was waiting in the dark.", "TRY AGAIN");
+}
+
+function showOverlay(title, subtitle, desc, button){
+    document.getElementById("title").innerText=title;
+    document.getElementById("level-subtitle").innerText=subtitle;
+    document.getElementById("description").innerHTML=desc;
+    document.getElementById("start-btn").innerText=button;
+    document.getElementById("screen-overlay").classList.remove("hidden");
+}
+
+function startGame(){
+    initAudio();
+    artifactsCollected=0;
+    document.getElementById("relic-count").innerText="0";
+    buildWalls();
+    setEnvironment();
+    placeArtifacts();
+    createExit();
+    camera.position.set(CELL_SIZE, 1.55, CELL_SIZE);
+    yaw=0; pitch=0;
+    camera.rotation.set(0,0,0);
+    respawnEnemy();
+    document.getElementById("screen-overlay").classList.add("hidden");
+    gameActive=true;
+}
+
+
+/* ============================================================
+   CONTROLS
+   ============================================================ */
+
+const startButton = document.getElementById("start-btn");
+startButton.addEventListener("click", startGame);
+startButton.addEventListener("touchend", function(e){ e.preventDefault(); startGame(); });
+
+const moveZone = document.getElementById("move-zone");
+const stick = document.getElementById("joystick-stick");
+let joyCenter={x:0, y:0};
+
+moveZone.addEventListener("touchstart", function(e){
+    if(!gameActive) return;
+    const t=e.changedTouches[0];
+    joyTouchId=t.identifier;
+    const rect=moveZone.getBoundingClientRect();
+    joyCenter={x:rect.left+rect.width/2, y:rect.top+rect.height/2};
+}, {passive:false});
+
+moveZone.addEventListener("touchmove", function(e){
+    if(!gameActive) return;
+    for(const t of e.changedTouches){
+        if(t.identifier!==joyTouchId) continue;
+        let dx=t.clientX-joyCenter.x;
+        let dy=t.clientY-joyCenter.y;
+        const max=45;
+        const distance=Math.hypot(dx,dy);
+        if(distance>max){ dx=dx/distance*max; dy=dy/distance*max; }
+        stick.style.transform=`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+        moveX=dx/max; moveY=-dy/max;
+    }
+}, {passive:false});
+
+function resetJoystick(){ joyTouchId=null; moveX=0; moveY=0; stick.style.transform="translate(-50%,-50%)"; }
+moveZone.addEventListener("touchend", resetJoystick);
+moveZone.addEventListener("touchcancel", resetJoystick);
+
+
+const lookZone = document.getElementById("look-zone");
+let lastLook={x:0, y:0};
+
+lookZone.addEventListener("touchstart", function(e){
+    if(!gameActive) return;
+    const t=e.changedTouches[0];
+    lookTouchId=t.identifier;
+    lastLook={x:t.clientX, y:t.clientY};
+}, {passive:false});
+
+lookZone.addEventListener("touchmove", function(e){
+    if(!gameActive) return;
+    for(const t of e.changedTouches){
+        if(t.identifier!==lookTouchId) continue;
+        const dx=t.clientX-lastLook.x;
+        const dy=t.clientY-lastLook.y;
+        yaw-=dx*.0035;
+        pitch-=dy*.003;
+        pitch=Math.max(-Math.PI/2.4, Math.min(Math.PI/2.4, pitch));
+        camera.rotation.set(pitch, yaw, 0);
+        lastLook={x:t.clientX, y:t.clientY};
+    }
+}, {passive:false});
+
+function resetLook(){ lookTouchId=null; }
+lookZone.addEventListener("touchend", resetLook);
+lookZone.addEventListener("touchcancel", resetLook);
+
+
+document.getElementById("fire-btn").addEventListener("touchstart", function(e){ e.preventDefault(); shoot(); }, {passive:false});
+document.getElementById("fire-btn").addEventListener("click", shoot);
+document.getElementById("torch-btn").addEventListener("touchstart", function(e){ e.preventDefault(); toggleTorch(); }, {passive:false});
+document.getElementById("torch-btn").addEventListener("click", toggleTorch);
+
+const keys={};
+window.addEventListener("keydown", e=>{
+    keys[e.key.toLowerCase()]=true;
+    if(e.key===" ") shoot();
+    if(e.key.toLowerCase()==="f") toggleTorch();
+});
+window.addEventListener("keyup", e=>{ keys[e.key.toLowerCase()]=false; });
+
+
+/* ============================================================
+   GAME LOOP
+   ============================================================ */
+
+const clock = new THREE.Clock();
+let lastFootstep=0;
+let lastHeartbeat=0;
+
+function animate(){
+    requestAnimationFrame(animate);
+    const delta = Math.min(clock.getDelta(), .05);
+    const time = clock.getElapsedTime();
+
+    if(gameActive){
+        const direction = new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
+        flashlight.position.copy(camera.position);
+        flashlight.target.position.copy(camera.position).add(direction);
+
+        let mx=moveX; let my=moveY;
+        if(keys["w"]) my=1; if(keys["s"]) my=-1;
+        if(keys["a"]) mx=-1; if(keys["d"]) mx=1;
+        const speed=currentLevel===3 ? 3.1 : 3.8;
+        const moveVector = new THREE.Vector3();
+
+        if(my!==0){
+            const forward = new THREE.Vector3(direction.x, 0, direction.z).normalize();
+            moveVector.addScaledVector(forward, my*speed*delta);
+        }
+        if(mx!==0){
+            const side = new THREE.Vector3(-direction.z, 0, direction.x).normalize();
+            moveVector.addScaledVector(side, mx*speed*delta);
+        }
+
+        const nextX = camera.position.clone(); nextX.x+=moveVector.x;
+        if(!checkCollision(nextX)) camera.position.x=nextX.x;
+        const nextZ = camera.position.clone(); nextZ.z+=moveVector.z;
+        if(!checkCollision(nextZ)) camera.position.z=nextZ.z;
+
+        if((mx!==0||my!==0) && time-lastFootstep>.34){
+            footstep(); lastFootstep=time;
+        }
+
+        for(let i=artifacts.length-1; i>=0; i--){
+            const art=artifacts[i];
+            art.rotation.y+=delta*2.5;
+            art.position.y=1+Math.sin(time*3+i)*.15;
+            if(camera.position.distanceTo(art.position)<1.25){
+                scene.remove(art);
+                artifacts.splice(i,1);
+                artifactsCollected++;
+                document.getElementById("relic-count").innerText=artifactsCollected;
+                artifactSound();
+                if(artifactsCollected>=3) setTimeout(levelComplete, 350);
+            }
+        }
+
+        if(enemy){
+            const enemyDirection = new THREE.Vector3().subVectors(camera.position, enemy.position);
+            enemyDirection.y=0;
+            const distance=enemyDirection.length();
+            enemyDirection.normalize();
+            let enemySpeed=1.0+currentLevel*.25+artifactsCollected*.18;
+            if(distance>45) enemySpeed*=.65;
+            
+            enemy.position.addScaledVector(enemyDirection, enemySpeed*delta);
+            enemy.position.y=1.4+Math.sin(time*2.5)*.08;
+            enemyAura.position.copy(enemy.position);
+            enemyAura.scale.setScalar(1+Math.sin(time*3)*.15);
+            enemyLight.position.copy(enemy.position);
+
+            const danger=Math.max(0, 1-distance/25);
+            if(danger>.1){
+                document.getElementById("danger").innerText="DISTANCE: "+Math.round(distance)+"m";
+                document.getElementById("danger").style.color=danger>.65 ? "#ff2222" : "#cc8833";
+                if(danger>.5 && time-lastHeartbeat>(.8-danger*.4)){
+                    heartbeat(); lastHeartbeat=time;
+                }
+            }else{
+                document.getElementById("danger").innerText="DISTANCE: SAFE";
+                document.getElementById("danger").style.color="#777";
+            }
+
+            if(camera.position.distanceTo(enemy.position)<1.2) gameOver();
+        }
+
+        if(exitDoor && artifactsCollected>=3 && camera.position.distanceTo(exitDoor.position)<3) levelComplete();
+        if(torchOn && Math.random()<.018) flashlight.intensity=1.8+Math.random()*1.8;
+        else if(torchOn) flashlight.intensity=3.2;
+    }
+    renderer.render(scene, camera);
+}
+
+animate();
+
+window.addEventListener("resize", ()=>{
+    camera.aspect=innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+});
+
+</script>
+</body>
+</html>
